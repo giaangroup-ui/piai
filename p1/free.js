@@ -26,7 +26,9 @@ const loadImg=u=>new Promise((r,j)=>{const i=new Image();i.crossOrigin="anonymou
 async function fit(u,max=1024,q=.9){const i=await loadImg(u);const k=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);return c.toDataURL("image/jpeg",q)}
 const ratioWH=(r,base=1024)=>{const m=String(r||"3:2").match(/(\d+(?:\.\d+)?)\s*[:x]\s*(\d+(?:\.\d+)?)/);const a=m?+m[1]/+m[2]:1.5;return a>=1?[base,Math.round(base/a/8)*8]:[Math.round(base*a/8)*8,base]};
 /* ---- rút gọn prompt khoá hình (FLUX Kontext/klein đọc tốt ≤ ~1800 ký tự) ---- */
-function compact(p,{max=1800,noCode=false}={}){p=String(p||"");const L=p.split("\n").map(s=>s.trim()).filter(Boolean);
+function compact(p,{max=1800,noCode=false}={}){p=String(p||"");
+ /* prompt sửa ảnh theo ghi chú (PiAnnot) đã gọn sẵn → giữ nguyên, chỉ cắt độ dài */
+ if(window.PI_RAW_PROMPT&&!noCode){let r=p.replace(/[ \t]+/g," ").trim();if(r.length>max)r=r.slice(0,max).replace(/\s\S*$/,"");return r}const L=p.split("\n").map(s=>s.trim()).filter(Boolean);
  const short=s=>s.replace(/\s*\+[\d.]+ to \+[\d.]+ m \([\d.]+ m\)/g,"").replace(/\s*\(colour[^)]*\)/g,"").replace(/ \(keep height and position, quiet background\)/,"").replace(/STYLE \(surface materials only, never change geometry\):/,"STYLE:");
  const pick=re=>L.filter(s=>re.test(s)).map(short);
  const first=L[0]?L[0].split(/(?<=\.)\s/)[0]:"";
@@ -63,7 +65,7 @@ const SRC={
    throw last||new Error("Pollinations lỗi")}}};
 /* Chuỗi nguồn miễn phí: lỗi thì chuyển nguồn MIỄN PHÍ khác, không bao giờ tự nhảy sang trả phí */
 async function image(prompt,img,ratio,opt={}){const order=img?["worker","kontext","pollinations"]:["worker","pollinations"];const errs=[];
- for(const k of order){const s=SRC[k];if(opt.lockedOnly&&!s.locked)continue;if(!(await s.ok(img)))continue;opt.onSrc&&opt.onSrc(k,s.n);
+ for(const k of order){const s=SRC[k];if((opt.lockedOnly||window.PI_LOCKED_ONLY)&&!s.locked)continue;if(!(await s.ok(img)))continue;opt.onSrc&&opt.onSrc(k,s.n);
   try{const r=await s.run(prompt,img,ratio,opt);r.src=k;r.srcName=s.n;window.LAST_FREE_M=r.model;return r}catch(e){errs.push(s.n.split(" (")[0]+": "+(e.name==="AbortError"?"quá thời gian":e.message))}}
  throw new Error("Các nguồn miễn phí đang bận/hết lượt: "+errs.join(" · "))}
 /* ---- Cao cấp: key của chủ dự án nằm trong Worker; cần mã gói ---- */
