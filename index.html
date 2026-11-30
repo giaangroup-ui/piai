@@ -647,7 +647,7 @@ if(!t.nosrc&&!wsrc){wmsg("Vui lòng tải lên ảnh gốc trước.");return}
 $("wspin").classList.add("on");if(t.paint){$("paint").hidden=true;$("wcmp").hidden=false}$("wspinT").textContent="Đang xử lý...";const t0=Date.now();wtm=setInterval(()=>$("wtimer").textContent=Math.round((Date.now()-t0)/1000)+" giây",500);$("wgo").disabled=true;
 try{let r;const base=srcImg();const srcList=wsrcs.length>1?wsrcs:[base];const n=t.s.some(s=>s.t=="cards")?1:(t.c=="none"?1:wCnt);
 const q=QL(t),size=t.s.some(s=>s.t=="cards")?"4K":q?q[Math.min(wQ,q.length-1)][3]:"2K";
-if(!S.piai_key&&!(window.PiFree&&PiFree.on())){await new Promise(z=>setTimeout(z,600));if(t.kind=="txt"){r={type:"txt",data:"demo"};if(wTool=="pgen")pgenR(JSON.stringify([{title:"DEMO",vi:"Cần API key để AI phân tích thật.",prompt:"Photorealistic exterior render, golden hour, ..."}]))}
+if(!S.piai_key&&!(S.piai_okey&&t.kind!="vid")&&!(window.PiFree&&PiFree.on())){await new Promise(z=>setTimeout(z,600));if(t.kind=="txt"){r={type:"txt",data:"demo"};if(wTool=="pgen")pgenR(JSON.stringify([{title:"DEMO",vi:"Cần API key để AI phân tích thật.",prompt:"Photorealistic exterior render, golden hour, ..."}]))}
 else{if($("wp")&&!pEdited)$("wp").value=dispText();wAll=[];for(const s of srcList)for(let i=0;i<n;i++)wAll.push(await demoImg(s,t.n+(n>1?" #"+(i+1):"")));r={type:"img",data:wAll[0]}}}
 else{const img=base?await shrink(base,1600):null;
 if(wTool=="pgen"){$("wspinT").textContent="AI đang phân tích ảnh...";const ask=`Analyse this ${wo.pmode=="Phân tích view"?"architectural view (focus on camera angles and compositions)":"image (space, materials, lighting, style)"} and propose ${wo.n} detailed render prompts written in ${PL()}. Focus topic: ${wo.topic}. ${wo.req?"Special request: "+wo.req:""} Return ONLY a JSON array of objects {"title": short ${PL()} title, "vi": one-line ${PL()} explanation, "prompt": ${PL()} prompt 60-120 words that preserves the design}.`;
@@ -662,7 +662,7 @@ for(const s of srcList){const si=srcList.length>1?await shrink(s,1600):img;for(l
 const pp=t.multiView?p+` Camera: ${(wo.scope=="Nội thất"?ANG_I:ANG)[i%4]}.`:(n>1&&i?p+` Variation ${i+1}: slightly different composition and details.`:p);
 wAll.push(await callImage(pp+qa,si,wTool=="up4k"?null:wAsp,size,refs));if(tot>1)gridR()}}r={type:"img",data:wAll[0]}}}}
 wres=r;if(r.type=="txt"){if(wTool!="pgen"){$("wtxt").style.display="block";$("wtxt").textContent=r.data}wshow(wsrc,null)}else wshow(t.nosrc?null:wsrcs.length>1?wsrcs[0]:wsrc,r.data,r.type);
-if(wAll.length>1)gridR();if(LAST_IMG_M)console.info("[PiAi] rendered by",LAST_IMG_M);wmsg(S.piai_key?"":(window.PiFree&&PiFree.on())?"Gói Miễn phí · 0 xu"+(window.LAST_FREE_M?" · nguồn: "+LAST_FREE_M:""):"Kết quả DEMO – thêm API key để dùng AI thật.",1);histSave(r)}
+if(wAll.length>1)gridR();if(LAST_IMG_M)console.info("[PiAi] rendered by",LAST_IMG_M);wmsg(S.piai_key||(S.piai_okey&&!(window.PiFree&&PiFree.on()))?"":(window.PiFree&&PiFree.on())?"Gói Miễn phí · 0 xu"+(window.LAST_FREE_M?" · nguồn: "+LAST_FREE_M:""):"Kết quả DEMO – thêm API key để dùng AI thật.",1);histSave(r)}
 catch(e){console.warn(e);const fm=friendlyErr(e);wmsg("⚠ "+fm);wres=null;wAll=[];wFail(fm)}finally{FORCE_IMG="";clearInterval(wtm);$("wspin").classList.remove("on");$("wgo").disabled=false}}
 let wLastP="",wLastD=0,wFav=false;
 function zoomR(){const d=wres&&wres.type=="img"?wres.data:null;if(!d)return;$("zImg").src=d;zDlg.showModal()}
@@ -1424,13 +1424,20 @@ async function oImgModels(){if(OIM_LIST)return OIM_LIST;let l=[];try{const r=awa
 OIM_LIST=[...new Set([GPT_IMG_M(),"gpt-image-2.5-flare",...l])];return OIM_LIST}
 const dataBlob=d=>{const s=/^data:/.test(d)?d:"data:image/jpeg;base64,"+b64(d);const [h,b]=s.split(",");const mt=(h.match(/data:([^;]+)/)||[])[1]||"image/jpeg";const bin=atob(b);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:mt})};
 function oErr(st,j){const m=j&&j.error&&j.error.message||"";const e=new Error("GPT Image: "+oErrVN(st,m)+(m?" – "+m:""));e.status=st;e.raw=m;return e}
-async function gptReq(m,prompt,img,ratio,extra){const k=S.piai_okey;const t=W[wTool],q=t&&QL(t);const qi=q?tierOf(t):1;const ims=[img,...(extra||[])].filter(Boolean);
-const sizes=[...new Set([...(qi>=2?[gptSizeBig(ratio,qi)]:[]),oSize(ratio),"auto"])];let base;const url="https://api.openai.com/v1/images/"+(ims.length?"edits":"generations");
-let r,j;for(const sz of sizes){base={model:m,prompt,n:1,quality:qi>=2?"high":"medium",size:sz};r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+k},body:JSON.stringify(ims.length?{...base,output_format:"jpeg",images:ims.map(i=>({image_url:/^data:/.test(i)?i:"data:image/jpeg;base64,"+b64(i)}))}:{...base,output_format:"jpeg"})});
-j=await r.json().catch(()=>({}));
-if(!r.ok&&r.status==400&&ims.length&&!/size/i.test(j.error?.message||"")){const fd=new FormData();for(const[a,b]of Object.entries(base))fd.append(a,String(b));ims.forEach((i,n)=>fd.append("image[]",dataBlob(i),"img"+n+".jpg"));
+async function gptReq(m,prompt,img,ratio,extra){const k=S.piai_okey;const t=W[wTool],q=t&&QL(t);const qi=q?tierOf(t):1;const ims=[img,...(extra||[])].filter(Boolean);const O=window.PI_OAI_OPTS||{};
+/* sửa ảnh (cải tạo/chỉnh sửa/ghi chú): luôn quality high + input_fidelity high + mask nếu có; model không hỗ trợ tham số nào thì tự bỏ tham số đó */
+const edit=!!ims.length,hq=O.quality=="high"||(edit&&window.PiQ&&PiQ.isEditTool(wTool));
+const sizes=[...new Set([...(qi>=2||hq?[gptSizeBig(ratio,Math.max(2,qi))]:[]),oSize(ratio),"auto"])];let base;const url="https://api.openai.com/v1/images/"+(ims.length?"edits":"generations");
+let x={};if(edit){x.input_fidelity="high";if(O.mask)x.mask={image_url:O.mask}}const drop=[];
+let r,j;for(const sz of sizes){base={model:m,prompt,n:1,quality:qi>=2||hq?"high":"medium",size:sz};
+for(let g=0;g<4;g++){r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+k},body:JSON.stringify(ims.length?{...base,...x,output_format:"jpeg",images:ims.map(i=>({image_url:/^data:/.test(i)?i:"data:image/jpeg;base64,"+b64(i)}))}:{...base,output_format:"jpeg"})});
+ j=await r.json().catch(()=>({}));const em=j.error?.message||"";
+ if(!r.ok&&r.status==400&&Object.keys(x).length&&!/size/i.test(em)&&/fidelity|mask|param|unknown|unrecogn|support|invalid/i.test(em)){if(/fidelity/i.test(em)&&x.input_fidelity){delete x.input_fidelity;drop.push("input_fidelity")}else if(/mask/i.test(em)&&x.mask){delete x.mask;drop.push("mask")}else{drop.push(...Object.keys(x));x={}}console.warn("[PiAi] GPT bỏ tham số",drop.join(","),em);continue}
+ break}
+if(!r.ok&&r.status==400&&ims.length&&!/size/i.test(j.error?.message||"")){const fd=new FormData();for(const[a,b]of Object.entries(base))fd.append(a,String(b));if(x.input_fidelity)fd.append("input_fidelity","high");ims.forEach((i,n)=>fd.append("image[]",dataBlob(i),"img"+n+".jpg"));if(x.mask)fd.append("mask",dataBlob(x.mask.image_url),"mask.png");
   r=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+k},body:fd});j=await r.json().catch(()=>({}))}
-if(r.ok||!(r.status==400&&/size/i.test(j.error?.message||"")))break;console.warn("[PiAi] GPT size",sz,"rejected")}
+if(r.ok||!(r.status==400&&/size/i.test(j.error?.message||"")))break;console.warn("[PiAi] GPT size",base.size,"rejected")}
+window.PI_OAI_LAST={model:m,quality:base.quality,size:base.size,input_fidelity:x.input_fidelity||null,mask:!!x.mask,images:ims.length,dropped:drop,endpoint:url.split("/").pop(),prompt_len:prompt.length};
 if(!r.ok)throw oErr(r.status,j);const d=j.data&&j.data[0];if(!d||!(d.b64_json||d.url))throw new Error(tr("GPT Image không trả về ảnh"));LAST_IMG_M=m;
 return fitRatio(d.b64_json?"data:image/"+(j.output_format||"jpeg")+";base64,"+d.b64_json:d.url,ratio)}
 async function gptChain(prompt,img,ratio,extra){if(!S.piai_okey){const e=new Error("GPT Image: "+tr("Chưa có OpenAI API key")+" (⚙)");e.status=401;throw e}
@@ -1479,5 +1486,5 @@ if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWork
 setTimeout(check,2500);setInterval(check,5*60*1000);setInterval(()=>{if(pending)AU_TRY()},3000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")check()});addEventListener("focus",check);addEventListener("online",check);
 })();</script>
-<script src="p1/brief.js?v=__APP_VERSION__"></script><script src="p1/massing.js?v=__APP_VERSION__"></script><script src="p1/prompt.js?v=__APP_VERSION__"></script><script src="p1/verify.js?v=__APP_VERSION__"></script><script src="p1/free.js?v=__APP_VERSION__"></script><script src="p1/pipeline.js?v=__APP_VERSION__"></script><script src="p1/ui.js?v=__APP_VERSION__"></script><script src="p1/agent.js?v=__APP_VERSION__"></script><script src="p1/annot.js?v=__APP_VERSION__"></script>
+<script src="p1/brief.js?v=__APP_VERSION__"></script><script src="p1/massing.js?v=__APP_VERSION__"></script><script src="p1/prompt.js?v=__APP_VERSION__"></script><script src="p1/verify.js?v=__APP_VERSION__"></script><script src="p1/free.js?v=__APP_VERSION__"></script><script src="p1/pipeline.js?v=__APP_VERSION__"></script><script src="p1/ui.js?v=__APP_VERSION__"></script><script src="p1/agent.js?v=__APP_VERSION__"></script><script src="p1/annot.js?v=__APP_VERSION__"></script><script src="p1/quality.js?v=__APP_VERSION__"></script>
 </body></html>

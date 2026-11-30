@@ -67,6 +67,7 @@ const SRC={
 async function image(prompt,img,ratio,opt={}){const order=img?["worker","kontext","pollinations"]:["worker","pollinations"];const errs=[];
  for(const k of order){const s=SRC[k];if((opt.lockedOnly||window.PI_LOCKED_ONLY)&&!s.locked)continue;if(!(await s.ok(img)))continue;opt.onSrc&&opt.onSrc(k,s.n);
   try{const r=await s.run(prompt,img,ratio,opt);r.src=k;r.srcName=s.n;window.LAST_FREE_M=r.model;return r}catch(e){errs.push(s.n.split(" (")[0]+": "+(e.name==="AbortError"?"quá thời gian":e.message))}}
+ if(img&&(opt.lockedOnly||window.PI_LOCKED_ONLY))throw Object.assign(new Error((window.PIQ_NOSRC_MSG||"Nguồn miễn phí giữ ảnh gốc đã hết lượt – không trả ảnh vẽ lại từ đầu. Chọn 🔑 Key riêng.")+(errs.length?" ("+errs.join(" · ")+")":"")),{nosrc:1});
  throw new Error("Các nguồn miễn phí đang bận/hết lượt: "+errs.join(" · "))}
 /* ---- Cao cấp: key của chủ dự án nằm trong Worker; cần mã gói ---- */
 async function proImage(prompt,img,ratio){const body={prompt,ratio,image:img?await fit(img,1536,.92):null};

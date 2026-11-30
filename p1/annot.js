@@ -8,7 +8,7 @@ const $=id=>document.getElementById(id);
 const COLS=[["#ff2a2a","Đỏ"],["#ffd400","Vàng"],["#00c2ff","Xanh dương"],["#22d36b","Xanh lá"],["#ffffff","Trắng"]];
 const TOOLS=[["arrow","➚","Mũi tên"],["rect","▭","Khung"],["ellipse","◯","Khoanh tròn"],["pen","✎","Bút vẽ"],["text","T","Ghi chú chữ"]];
 const TYPE_VI={arrow:"mũi tên",rect:"khung",ellipse:"vòng khoanh",pen:"nét bút",text:"ghi chú",read:"ghi chú đọc từ ảnh"};
-let st={on:false,pre:false,tool:"arrow",col:"#ff2a2a",items:[],hist:[],src:null,img:null,lock:true,check:true,tries:2,draft:null,sel:-1,ai:{}};
+let st={on:false,pre:false,tool:"arrow",col:"#ff2a2a",items:[],hist:[],src:null,img:null,lock:true,check:true,tries:3,draft:null,sel:-1,ai:{}};
 const clamp=v=>Math.max(0,Math.min(1,v));
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const isOn=k=>{try{const t=W[k];return !!t&&!t.custom&&(t.tab=="reno"||t.grp=="reno"||k=="edit")}catch(_){return false}};
@@ -26,11 +26,14 @@ function targetBoxes(it){if(it.type=="read")return it.boxes||[];
  if(it.type=="text"){const [x,y]=it.pts[0];const r=.06;return [{x:clamp(x-r),y:clamp(y-r),w:Math.min(2*r,1-clamp(x-r)),h:Math.min(2*r,1-clamp(y-r))}]}
  return [bboxOf(it.pts)]}
 /* ---------------- chuẩn hoá nhãn ngắn → lệnh đầy đủ (tiếng Anh cho model ảnh) ---------------- */
-const DICT=[["xe tải","truck"],["xe container","container truck"],["xe ô tô","cars"],["ô tô","cars"],["xe hơi","cars"],["xe mô tô","motorbikes"],["mô tô","motorbikes"],["xe máy","motorbikes"],["xe đạp","bicycles"],["hàng rào","fence"],["tường rào","boundary wall"],["cổng","gate"],["cây xanh","green trees"],["cây cổ thụ","large mature tree"],["cây","tree"],["bồn hoa","flower bed"],["thảm cỏ","lawn"],["cỏ","grass"],["mái ngói","clay tile roof"],["ngói","clay tiles"],["mái che","shade canopy"],["mái tôn","metal roof"],["mái hiên","canopy"],["mái","roof"],["cửa cuốn","roller shutter door"],["cửa sổ","window"],["cửa kính","glass door"],["cửa","door"],["kính","glass"],["tường","wall"],["biển hiệu","signboard"],["bảng hiệu","signboard"],["logo","logo"],["người","people"],["đèn","lights"],["ban công","balcony"],["lam gỗ","wooden louvers"],["lam","louvers"],["gỗ","wood"],["đá","stone"],["gạch","brick"],["sân","yard"],["bãi đậu xe","parking lot"],["bãi xe","parking lot"],["vỉa hè","sidewalk"],["đường","road"],["hồ bơi","swimming pool"],["hồ","pond"],["cột","column"],["cầu thang","staircase"],["bậc thang","steps"],["dây điện","power lines"],["cột điện","utility pole"],["rác","trash"],["vạch kẻ","road markings"],["sơn","paint"],["trắng","white"],["đen","black"],["xám","grey"],["vàng","yellow"],["đỏ","red"],["xanh lá","green"],["xanh dương","blue"],["xanh","green"],["nâu","brown"],["be","beige"],["dãy xe","rows"],["dãy","rows"],["hàng","rows"],["gọn","neatly"],["phía trước","in front"],["phía sau","at the back"],["bên trái","on the left"],["bên phải","on the right"],["trên","on the"],["dưới","under the"],["ở","at"],["của","of"],["và","and"],["cho","for"],["khu","area"],["màu",""],["các",""],["những",""],["cái",""],["chiếc",""]];
+const DICT=[["xe tải","truck"],["xe container","container truck"],["xe ô tô","cars"],["ô tô","cars"],["xe hơi","cars"],["xe mô tô","motorbikes"],["mô tô","motorbikes"],["xe máy","motorbikes"],["xe đạp","bicycles"],["hàng rào","fence"],["tường rào","boundary wall"],["cổng","gate"],["cây xanh","green trees"],["cây cổ thụ","large mature tree"],["cây","tree"],["bồn hoa","flower bed"],["thảm cỏ","lawn"],["cỏ","grass"],["mái ngói","clay tile roof"],["ngói","clay tiles"],["mái che","shade canopy"],["mái tôn","metal roof"],["mái hiên","canopy"],["mái","roof"],["cửa cuốn","roller shutter door"],["cửa sổ","window"],["cửa kính","glass door"],["cửa","door"],["kính","glass"],["tường","wall"],["biển hiệu","signboard"],["bảng hiệu","signboard"],["logo","logo"],["người","people"],["đèn","lights"],["ban công","balcony"],["lam gỗ","wooden louvers"],["lam","louvers"],["gỗ","wood"],["đá","stone"],["gạch","brick"],["sân","yard"],["bãi đậu xe","parking lot"],["bãi xe","parking lot"],["vỉa hè","sidewalk"],["đường","road"],["hồ bơi","swimming pool"],["hồ","pond"],["cột","column"],["cầu thang","staircase"],["bậc thang","steps"],["dây điện","power lines"],["cột điện","utility pole"],["rác","trash"],["vạch kẻ","road markings"],["sơn","paint"],["trắng","white"],["đen","black"],["xám","grey"],["vàng","yellow"],["đỏ","red"],["xanh lá","green"],["xanh dương","blue"],["xanh","green"],["nâu","brown"],["be","beige"],["dãy xe","rows"],["dãy","rows"],["hàng","rows"],["gọn","neatly"],["phía trước","in front"],["phía sau","at the back"],["bên trái","on the left"],["bên phải","on the right"],["trên","on the"],["dưới","under the"],["ở","at"],["của","of"],["và","and"],["cho","for"],["khu","area"],["màu",""],["các",""],["này",""],["đó",""],["kia",""],["ấy",""],["những",""],["cái",""],["chiếc",""]];
 const DICTS=DICT.slice().sort((a,b)=>b[0].length-a[0].length);
 function enObj(s){s=" "+String(s).toLowerCase().normalize("NFC").replace(/[.,;:!?]/g," ")+" ";for(const [v,e] of DICTS)s=s.split(" "+v+" ").join(" "+e+" ").split(" "+v+" ").join(" "+e+" ");return s.replace(/\s+/g," ").trim()}
 function rule(label){const r=rule0(label);const L=String(label||"").trim();if(r.ok&&/[àáảãạâầấẩẫậăằắẳẵặèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(r.en))return {ok:false,en:r.en.replace(/\.$/,"")+` (architect's Vietnamese note: "${L}").`};return r}
+const KEEP_RX=/(giữ nguyên|để nguyên|giữ lại|không đổi|không sửa|không thay)/;
+const isKeep=t=>KEEP_RX.test(String(t||"").toLowerCase());
 function rule0(label){const L=String(label||"").trim(),l=L.toLowerCase();if(!L)return {en:"",ok:false};let m;
+ if(KEEP_RX.test(l)){const obj=l.replace(KEEP_RX,"").trim();const fence=/hàng rào|tường rào|\brào\b/.test(obj),open=/(hở|thoáng|song|xuyên|lưới)/.test(obj);return {ok:true,keep:true,en:`KEEP the ${fence?(open?"existing open see-through fence":"existing fence"):enObj(obj)||"element"} at this spot EXACTLY as it is – do not change, move or restyle it (it is a reference, not an edit).`}}
  if(/hàng rào|tường rào|\brào\b/.test(l)&&/(hở|thoáng|song|xuyên|nhìn qua|lưới)/.test(l))return {ok:true,en:"Replace the fence at this spot with an OPEN see-through fence: slim vertical metal bars/railings with clear gaps so you can see through it; keep the same height and the same fence line."};
  if(/hàng rào|tường rào|\brào\b/.test(l)&&/(kín|đặc|xây|đặc kín|che)/.test(l))return {ok:true,en:"Replace the fence at this spot with a SOLID opaque fence wall (plastered masonry, no gaps, cannot see through); keep the same height and the same fence line."};
  if((m=l.match(/^(bỏ|xoá|xóa|loại bỏ|dẹp|bớt|gỡ|không có)\s+(.+)/)))return {ok:true,en:`REMOVE the ${enObj(m[2])} at this spot completely and fill the area with what naturally belongs there (matching ground, grass, pavement or background), seamless and realistic.`};
@@ -44,7 +47,7 @@ function rule0(label){const L=String(label||"").trim(),l=L.toLowerCase();if(!L)r
  return {ok:false,en:`At this spot apply exactly this change requested by the architect (Vietnamese): "${L}" (≈ ${enObj(L)}).`}}
 function cmdOf(it){const k=(it.text||"").trim();return (st.ai[k]||rule(k).en||"")}
 /* nhóm ghi chú cùng nội dung → 1 lệnh nhiều vị trí */
-function instructions(){const g=[];st.items.forEach((it,i)=>{const k=(it.text||"").trim();if(!k)return;let e=g.find(x=>x.text.toLowerCase()==k.toLowerCase());if(!e){e={n:g.length+1,text:k,cmd:cmdOf(it),marks:[],boxes:[]};g.push(e)}e.marks.push(i+1);e.boxes.push(...targetBoxes(it))});
+function instructions(){const g=[];st.items.forEach((it,i)=>{const k=(it.text||"").trim();if(!k)return;let e=g.find(x=>x.text.toLowerCase()==k.toLowerCase());if(!e){e={n:g.length+1,text:k,cmd:cmdOf(it),keep:isKeep(k),marks:[],boxes:[]};g.push(e)}e.marks.push(i+1);e.boxes.push(...targetBoxes(it))});
  g.forEach(e=>e.where=e.boxes.map(where));return g}
 function structured(){return st.items.map((it,i)=>{const b=targetBoxes(it);return {n:i+1,type:it.type,text:it.text||"",points:it.pts?it.pts.map(p=>p.map(v=>+v.toFixed(4))):[],bbox:b.map(x=>({x:+x.x.toFixed(4),y:+x.y.toFixed(4),w:+x.w.toFixed(4),h:+x.h.toFixed(4)})),where:b.map(x=>where(x).vi)}})}
 /* ---------------- prompt ---------------- */
@@ -62,12 +65,22 @@ function buildPrompt(mode,extra){const G=instructions();const pre=st.pre;
   "- Change ONLY the marked spots. Everything that is not marked stays exactly as in IMAGE 1: buildings, camera angle, perspective, lighting, colours, vehicles, trees, sky, people.",
   pre?"- ERASE every arrow, line, circle, box, number, label box and text the architect drew, and restore what is behind them naturally."+marksTxt:"",
   "- The final image must be a clean photorealistic photo with ABSOLUTELY NO arrows, lines, outlines, circles, boxes, numbers, labels, captions, text or annotation marks of any kind.",
-  "- Same aspect ratio, same framing and same resolution feel as IMAGE 1."].filter(Boolean).join("\n");
+  "- Same aspect ratio, same framing and same resolution feel as IMAGE 1.",
+  ...FINISH].filter(Boolean).join("\n");
  /* 1 ảnh (FLUX Kontext …): ngắn gọn, tiếng Anh */
  return ["Edit this photo. Make ONLY these changes:",...G.map(e=>`${e.n}) at the ${e.where.map(w=>w.en+" ("+w.box+")").join(" and ")}: ${e.cmd.replace(/ \(≈[^)]*\)/,"")}`),
   pre?"Also erase all red hand-drawn arrows, outlines and text labels completely and restore the background behind them."+marksTxt:"",
   user?"Note: "+user:"",
-  "Keep everything else exactly the same (camera, buildings, lighting, colours). No text, arrows, numbers or marks in the result. Photorealistic."].filter(Boolean).join("\n")}
+  "Keep everything else exactly the same (camera, buildings, lighting, colours). No text, arrows, numbers or marks in the result.",
+  FINISH1].filter(Boolean).join("\n")}
+/* yêu cầu HOÀN THIỆN cho mọi lệnh sửa: ảnh ra phải chỉn chu như ảnh chụp thật */
+const FINISH=["FINISH QUALITY (the result must be a finished, client-ready photo):",
+ "- Photorealistic architectural photograph, at least as sharp and detailed as IMAGE 1: crisp edges, fine texture, real materials (concrete, plaster, metal, glass, asphalt, grass, foliage); no smudges, no painterly or plastic CGI look.",
+ "- Every new or changed element matches IMAGE 1's lighting direction, shadow softness, white balance, exposure, colour grading, grain and perspective/vanishing lines, with correct scale and cast shadows.",
+ "- Seamless blend: no visible patch, seam, halo, blurred or smeared blotch, cloned/repeated texture or flat colour block where something was removed or replaced.",
+ "- No distorted or melted objects: vehicles, people, fences, railings, poles and lines stay straight, complete and physically correct.",
+ "- No garbage text, fake letters, watermark or logo anywhere; no extra objects that were not requested."];
+const FINISH1="Photorealistic finished photo: sharp real materials, same lighting, colours, grain and perspective as the photo, seamless blend with no patch or blur, no distorted cars/people/fences, no text.";
 /* ---------------- vẽ ---------------- */
 function W_(){const c=$("pa-c");return c?c.width:1000}
 function lw(){return Math.max(3,Math.round(W_()*.0045))}
@@ -93,7 +106,7 @@ async function annotated(max=1600){const i=await loadI(st.src);const k=Math.min(
 /* mask (trắng = vùng được sửa) từ bbox, mở rộng + làm mềm */
 function maskCanvas(w,h,boxes,grow=.035,feather=.02){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#000";x.fillRect(0,0,w,h);x.filter=`blur(${Math.round(Math.max(w,h)*feather)}px)`;x.fillStyle="#fff";
  boxes.forEach(b=>{const g=grow;x.fillRect((b.x-g)*w,(b.y-g)*h,(b.w+2*g)*w,(b.h+2*g)*h)});x.filter="none";return c}
-function allBoxes(){const B=[];st.items.forEach(it=>B.push(...targetBoxes(it)));if(st.pre&&st.marks)B.push(...st.marks);
+function allBoxes(){const B=[];st.items.forEach(it=>{if(!isKeep(it.text))B.push(...targetBoxes(it))});if(st.pre&&st.marks)B.push(...st.marks);
  /* nét vẽ tay (khung/vòng/bút) cũng thuộc vùng được sửa */
  st.items.forEach(it=>{if(it.type=="rect"||it.type=="ellipse"||it.type=="pen")B.push(bboxOf(it.pts,.01))});return B}
 function maskURL(w=1024,h=768){return maskCanvas(w,h,allBoxes(),.035,0).toDataURL("image/png")}
@@ -112,6 +125,50 @@ async function lockOutside(resultU){const A=await loadI(st.src),B=await loadI(re
  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(A,0,0,w,h);
  const bd=document.createElement("canvas");bd.width=w;bd.height=h;const bx=bd.getContext("2d");bx.drawImage(B,0,0,w,h);const bi=bx.getImageData(0,0,w,h);for(let i=0;i<bi.data.length;i+=4)bi.data[i+3]=Math.min(255,mk[i]*1.6);bx.putImageData(bi,0,0);x.drawImage(bd,0,0);
  return {url:c.toDataURL("image/jpeg",.93),note:"đã khoá vùng ngoài đánh dấu",diff}}
+/* HẬU KỲ HOÀN THIỆN (khi khung hình khớp): ghép phần AI sửa vào ẢNH GỐC ĐỘ PHÂN GIẢI ĐẦY ĐỦ bằng mask viền mềm,
+   khớp màu/độ sáng theo vành quanh vùng sửa, phóng + làm nét phần sửa, khớp hạt ảnh → không lộ mối nối.
+   Khung lệch → không ghép, chỉ phóng ảnh về ≥ độ phân giải gốc + làm nét. Luôn xuất JPEG 0.95. */
+async function finish(resultU){const Q=window.PiQ;const A=await loadI(st.src),B=await loadI(resultU);const ra=A.width/A.height,rb=B.width/B.height;
+ const plain=async why=>{const r=await Q.upTo(resultU,st.src);return {url:r.url,note:why+` · ảnh ${r.from.join("×")}→${r.w}×${r.h}px`,framed:false,w:r.w,h:r.h,up:r.up}};
+ if(Math.abs(ra-rb)/ra>.03)return plain("khác tỉ lệ khung – không ghép mask");
+ const boxes=allBoxes();const s=256,sh=Math.max(8,Math.round(s*B.height/B.width));
+ const px=im=>{const c=document.createElement("canvas");c.width=s;c.height=sh;c.getContext("2d").drawImage(im,0,0,s,sh);return c.getContext("2d").getImageData(0,0,s,sh).data};
+ const da=px(A),db=px(B),base=px(maskCanvas(s,sh,boxes,.035,0)),zone=px(maskCanvas(s,sh,boxes,.18,0)),ring=px(maskCanvas(s,sh,boxes,.12,0));
+ let sum=0,n=0;for(let i=0;i<da.length;i+=4){if(zone[i]>20)continue;sum+=Math.abs((da[i]+da[i+1]+da[i+2])-(db[i]+db[i+1]+db[i+2]))/3;n++}
+ const diff=n?sum/n:0;if(diff>34)return Object.assign(await plain(`ảnh AI lệch khung (${diff.toFixed(0)})`),{diff});
+ const N=s*sh,m=new Uint8Array(N),rg=new Uint8Array(N);
+ /* ảnh có ghi chú sẵn: điểm ảnh màu nét vẽ (đỏ) / nền nhãn (kem) mà AI đã xoá → luôn lấy từ ảnh AI, kể cả khi AI đọc lệch vị trí nhãn */
+ let mk0=null;if(st.pre){mk0=new Uint8Array(N);for(let i=0,j=0;i<da.length;i+=4,j++){const r=da[i],g=da[i+1],b=da[i+2];if((r>150&&r-g>70&&r-b>70)||(r>225&&g>210&&b>140&&b<220&&r-b>25))mk0[j]=1}
+  const dl=new Uint8Array(N);for(let y=0;y<sh;y++)for(let x=0;x<s;x++){if(!mk0[y*s+x])continue;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<s&&Y<sh)dl[Y*s+X]=1}}mk0=dl}
+ for(let i=0,j=0;i<da.length;i+=4,j++){const d=(Math.abs(da[i]-db[i])+Math.abs(da[i+1]-db[i+1])+Math.abs(da[i+2]-db[i+2]))/3;m[j]=base[i]>127||(zone[i]>127&&d>38)||(mk0&&mk0[j]&&d>20)?1:0;rg[j]=!m[j]&&!(mk0&&mk0[j])&&ring[i]>127&&d<=38?1:0}
+ /* khớp màu: gain/offset từng kênh để vành quanh vùng sửa của ảnh AI trùng ảnh gốc */
+ const SA=Q.stats(da,rg),SB=Q.stats(db,rg);let col=null;
+ if(SA&&SB){col=[0,1,2].map(c=>{const g=Math.max(.85,Math.min(1.18,SA.sd[c]/SB.sd[c]));const o=Math.max(-28,Math.min(28,SA.mean[c]-g*SB.mean[c]));return [+g.toFixed(3),+o.toFixed(1)]})}
+ /* kích thước ra: ≥ ảnh gốc (và ≥ ảnh AI), tối đa PiQ.MAXE */
+ let k=Math.max(1,B.width/A.width);let TW=A.width*k,TH=A.height*k;const lim=Math.min(1,Q.MAXE/Math.max(TW,TH));TW=Math.round(TW*lim);TH=Math.round(TH*lim);
+ const out=Q.resize(A,TW,TH),ox=out.getContext("2d");const bc=Q.resize(B,TW,TH),bx=bc.getContext("2d");const up=TW/B.width;
+ /* mask lớn viền mềm */
+ const ms=document.createElement("canvas");ms.width=s;ms.height=sh;const msx=ms.getContext("2d"),mi=msx.createImageData(s,sh);for(let j=0;j<N;j++){const v=m[j]?255:0;mi.data[j*4]=mi.data[j*4+1]=mi.data[j*4+2]=v;mi.data[j*4+3]=255}msx.putImageData(mi,0,0);
+ const mb=document.createElement("canvas");mb.width=TW;mb.height=TH;const mbx=mb.getContext("2d");mbx.fillStyle="#000";mbx.fillRect(0,0,TW,TH);const fe=Math.max(2,Math.round(Math.max(TW,TH)*.012));mbx.filter=`blur(${fe}px)`;mbx.drawImage(ms,0,0,TW,TH);mbx.filter="none";
+ const mk=mbx.getImageData(0,0,TW,TH).data;
+ /* vành lớn để đo hạt ảnh gốc */
+ const rs=document.createElement("canvas");rs.width=s;rs.height=sh;const rsx=rs.getContext("2d"),ri=rsx.createImageData(s,sh);for(let j=0;j<N;j++){const v=rg[j]?255:0;ri.data[j*4]=ri.data[j*4+1]=ri.data[j*4+2]=v;ri.data[j*4+3]=255}rsx.putImageData(ri,0,0);
+ const rb_=document.createElement("canvas");rb_.width=TW;rb_.height=TH;const rbx=rb_.getContext("2d");rbx.imageSmoothingEnabled=false;rbx.drawImage(rs,0,0,TW,TH);const rkd=rbx.getImageData(0,0,TW,TH).data;
+ const NB=TW*TH,mIn=new Uint8Array(NB),rIn=new Uint8Array(NB);for(let j=0;j<NB;j++){mIn[j]=mk[j*4]>200?1:0;rIn[j]=rkd[j*4]>127?1:0}
+ /* làm nét phần AI khi phải phóng */
+ if(up>1.15)Q.sharpen(bc,Math.min(.9,.35+.2*Math.log2(up)),Math.max(1,Math.round(up*.6)),2,mk);
+ const od=ox.getImageData(0,0,TW,TH),bd=bx.getImageData(0,0,TW,TH),o=od.data,b=bd.data;
+ if(col)for(let i=0;i<b.length;i+=4){if(!mk[i])continue;for(let c=0;c<3;c++)b[i+c]=Math.max(0,Math.min(255,col[c][0]*b[i+c]+col[c][1]))}
+ /* khớp hạt ảnh: thêm nhiễu độ sáng cho phần AI nếu mịn hơn ảnh gốc */
+ const gA=Q.grain(o,TW,TH,rIn),gB=Q.grain(b,TW,TH,mIn);let addN=0;
+ if(gA!=null&&gB!=null&&gA>gB){addN=Math.min(8,Math.sqrt(gA*gA-gB*gB));if(addN>.6)for(let i=0;i<b.length;i+=4){if(!mk[i])continue;const r=(Math.random()+Math.random()+Math.random()-1.5)*addN*1.41;for(let c=0;c<3;c++)b[i+c]=Math.max(0,Math.min(255,b[i+c]+r))}}
+ for(let i=0;i<o.length;i+=4){const a=Math.min(1,mk[i]*1.6/255);if(!a)continue;for(let c=0;c<3;c++)o[i+c]=o[i+c]*(1-a)+b[i+c]*a}
+ ox.putImageData(od,0,0);
+ return {url:out.toDataURL("image/jpeg",Q.JPG),framed:true,diff,w:TW,h:TH,up:+up.toFixed(2),col,grain:{orig:gA&&+gA.toFixed(2),ai:gB&&+gB.toFixed(2),added:+addN.toFixed(2)},feather:fe,
+  note:`ghép vào ảnh gốc ${TW}×${TH}px bằng mask viền mềm ${fe}px`+(col?", khớp màu":"")+(addN>.6?", khớp hạt ảnh":"")+(up>1.15?`, phóng ×${up.toFixed(2)} + làm nét`:"")}}
+/* mask cho OpenAI edits: PNG cùng kích thước ảnh gửi, vùng TRONG SUỐT = được sửa */
+async function oaiMask(cleanU){const i=await loadI(cleanU);const c=document.createElement("canvas");c.width=i.width;c.height=i.height;const x=c.getContext("2d");x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation="destination-out";const g=.035;
+ allBoxes().forEach(b=>x.fillRect((b.x-g)*c.width,(b.y-g)*c.height,(b.w+2*g)*c.width,(b.h+2*g)*c.height));return c.toDataURL("image/png")}
 /* kiểm còn sót dấu vẽ: so điểm ảnh kết quả với màu nét vẽ tại đúng vị trí nét */
 async function leftover(resultU,overlay){try{const B=await loadI(resultU),A=await loadI(st.src);const ra=A.width/A.height,rb=B.width/B.height;if(Math.abs(ra-rb)/ra>.03)return null;
  const s=320,h=Math.round(s/ra);const g=im=>{const c=document.createElement("canvas");c.width=s;c.height=h;c.getContext("2d").drawImage(im,0,0,s,h);return c.getContext("2d").getImageData(0,0,s,h).data};
@@ -150,10 +207,15 @@ async function selfCheck(resultU,G){const sys="You are a strict QA inspector for
  const ask=`The picture is a comparison sheet. Top row: LEFT = ORIGINAL photo before editing${st.pre?" (it contains the architect's hand-drawn red marks)":""}, RIGHT = EDITED RESULT. Below, one row per numbered change: LEFT = "#n BEFORE" crop of the original, RIGHT = "#n AFTER" crop of the same spot in the result.
 Requested changes:
 ${G.map(e=>`#${e.n}: ${e.cmd.replace(/ \(architect's Vietnamese note[^)]*\)/,"")} (note: "${e.text}")`).join("\n")}
-For EACH change: first describe in at most 6 words what you see in its BEFORE crop ("before") and, separately, in its AFTER crop ("after"); then done = true if the AFTER crop shows the requested change (e.g. the object is gone, replaced or repainted as asked).
+For EACH change: first describe in at most 6 words what you see in its BEFORE crop ("before") and, separately, in its AFTER crop ("after"); then done = true if the AFTER crop shows the requested change (e.g. the object is gone, replaced or repainted as asked). For a KEEP item, done = true only if that spot is UNCHANGED.
 marks_left = true if the EDITED RESULT (top right) or any AFTER crop still shows drawn arrows, outlines, circles, number badges, label boxes or annotation text.
 other_changes = "major" only if the EDITED RESULT is a different building/scene or camera compared with the ORIGINAL, "minor" for small differences, else "none".
-Answer in Vietnamese; "why" at most 10 words. Keep the JSON short and include EVERY numbered change. Format: {"items":[{"n":1,"before":"...","after":"...","done":true,"why":"..."}],"marks_left":false,"marks_why":"","other_changes":"none"}`;
+Then judge the FINISH QUALITY of the EDITED RESULT as a client-ready architectural photo (be strict, look closely at every edited spot):
+quality.score 1–10 (10 = flawless, indistinguishable from a real photo and at least as sharp as the ORIGINAL; 7 = good enough for a client; ≤6 = has a visible defect);
+quality.marks = leftover arrows/outlines/red number circles/label boxes/annotation text; quality.patch = visible patch, seam, halo, smeared or blurry blotch, flat colour block or cloned texture where something was edited;
+quality.distorted = warped/melted vehicles or people, broken or bent fences/railings/poles; quality.garbage_text = gibberish letters, fake signs or watermark added; quality.perspective = edited elements not matching camera perspective, scale, lighting or shadows;
+quality.worse = overall sharpness/detail/colour clearly worse than the ORIGINAL; quality.issues = concrete problems in Vietnamese (≤ 20 words, empty if none).
+Answer in Vietnamese; "why" at most 10 words. Keep the JSON short and include EVERY numbered change. Format: {"items":[{"n":1,"before":"...","after":"...","done":true,"why":"..."}],"marks_left":false,"marks_why":"","other_changes":"none","quality":{"score":8,"marks":false,"patch":false,"distorted":false,"garbage_text":false,"perspective":false,"worse":false,"issues":""}}`;
  const r=await tmo(callTextM(sys,ask,[sh]),120000,"Hết thời gian chờ AI chấm ảnh");return J(r)}
 /* đo thay đổi thật trong vùng ghi chú (0–255): ≈0 nghĩa là AI chưa đụng tới */
 async function regionDiff(resultU,G){try{const A=await loadI(st.src),B=await loadI(resultU);const s=256,h=Math.round(s*A.height/A.width);const g=im=>{const c=document.createElement("canvas");c.width=s;c.height=h;c.getContext("2d").drawImage(im,0,0,s,h);return c.getContext("2d").getImageData(0,0,s,h).data};const da=g(A),db=g(B);
@@ -254,30 +316,48 @@ async function run(){const t=W[wTool];wmsg("");try{wFailClr()}catch(_){}
  const empty=st.items.findIndex(i=>!(i.text||"").trim());if(empty>=0){wmsg(`Ghi chú số ${empty+1} chưa có nội dung – gõ chữ hoặc xoá nó.`);st.sel=empty;listR();return}
  closeIn();showBox(false);$("wtxt").style.display="none";$("wgrid").innerHTML="";$("wspin").classList.add("on");st.busy=1;const t0=Date.now();const tm=setInterval(()=>$("wtimer").textContent=Math.round((Date.now()-t0)/1000)+" giây",500);$("wgo").disabled=true;
  const say=s=>$("wspinT").textContent=s;let log=[];try{IMG_LOG=[]}catch(_){}
- try{const demo=!S.piai_key&&!(window.PiFree&&PiFree.on());const free=window.PiFree&&PiFree.tier()=="free";
+ try{const demo=!S.piai_key&&!S.piai_okey&&!(window.PiFree&&PiFree.on());const free=window.PiFree&&PiFree.tier()=="free";
   say("Pi đang hiểu ghi chú…");if(!demo)await aiNormalize();listR();const G=instructions();
-  const ann=await annotated(1600);const clean=await shrink(st.src,1600);const ratio=await ratioOf(st.src);
-  const user=pEdited&&$("wp")?$("wp").value.trim():"";const tier=window.PiFree?PiFree.tier():"own";const multi=tier=="own"||tier=="server";const strict=tier!="free";const prompt=buildPrompt(multi?"multi":"single",user);
-  window.PI_ANNOT_LAST={prompt,mode:multi?"multi":"single",instructions:G.map(e=>({n:e.n,text:e.text,cmd:e.cmd,marks:e.marks,where:e.where.map(w=>w.vi),bbox:e.boxes})),items:structured(),images:{clean:clean.length,annotated:multi&&!st.pre?ann.url.length:0},mask:maskURL(256,Math.round(256*ann.overlay.height/ann.overlay.width)),pre:st.pre};
+  const tier=window.PiFree?PiFree.tier():"own";const multi=tier=="own"||tier=="server";const strict=tier!="free";
+  /* Key riêng có OpenAI → sửa bằng GPT Image: quality high, input_fidelity high, mask từ ghi chú, ảnh gửi tới 2048px */
+  const useOAI=tier=="own"&&!!S.piai_okey&&(!S.piai_key||(typeof isGptM=="function"&&isGptM(wModel)));
+  const ann=await annotated(1600);const clean=await shrink(st.src,useOAI?2048:1600,.95);const ratio=await ratioOf(st.src);
+  const oMask=useOAI?await oaiMask(clean):null;
+  const user=pEdited&&$("wp")?$("wp").value.trim():"";const prompt=buildPrompt(multi?"multi":"single",user);
+  window.PI_ANNOT_LAST={prompt,mode:multi?"multi":"single",openai:useOAI,instructions:G.map(e=>({n:e.n,text:e.text,cmd:e.cmd,marks:e.marks,where:e.where.map(w=>w.vi),bbox:e.boxes})),items:structured(),images:{clean:clean.length,annotated:multi&&!st.pre?ann.url.length:0},mask:maskURL(256,Math.round(256*ann.overlay.height/ann.overlay.width)),oaiMask:oMask?oMask.length:0,pre:st.pre};
   try{wLastP=prompt}catch(_){}
   if(demo){const d=await demoImg(clean,"DEMO · ghi chú");wres={type:"img",data:d};wAll=[d];wshow(wsrc,d);wmsg("Kết quả DEMO – cần gói Miễn phí/Cao cấp hoặc key để AI sửa thật.",1);return}
-  let best=null,lastJ=null,rejected=[];const tries=Math.max(1,st.tries);
+  let best=null,lastJ=null,lastIss=[],rejected=[];const tries=Math.max(1,st.tries);
   for(let a=1;a<=tries;a++){const mark=(typeof IMG_LOG!="undefined"&&IMG_LOG)?IMG_LOG.length:0;
    say(`Đang sửa ảnh theo ${G.length} ghi chú${tries>1?` (lần ${a}/${tries})`:""}…`);
-   if(!multi){window.PI_LOCKED_ONLY=1;window.PI_RAW_PROMPT=1}
-   let u;try{u=await callImage(prompt+(a>1&&lastJ?`\nPREVIOUS ATTEMPT FAILED: ${lastJ.marks_left?"annotation marks were still visible – remove ALL of them. ":""}${(lastJ.items||[]).filter(x=>!x.done).map(x=>"change "+x.n+" not done").join("; ")}.`:""),clean,ratio,"2K",multi&&!st.pre?[ann.url]:[])}
-   finally{window.PI_LOCKED_ONLY=0;window.PI_RAW_PROMPT=0}
-   let note="";if(st.lock){say("Khoá vùng ngoài đánh dấu…");try{const L=await lockOutside(u);u=L.url;note=L.note}catch(e){note="không khoá vùng: "+e.message}}
-   const lo=st.pre?await redLeft(u,st.src,st.marks&&st.marks.length?st.marks:allBoxes()):await leftover(u,ann.overlay);
-   let J=null,why=[];if(st.check){say("Tự kiểm từng ghi chú…");try{J=await selfCheck(u,G)}catch(e){console.warn(e);note+=(note?" · ":"")+"chưa tự kiểm được bằng AI ("+(e.nocheck?"hết nguồn chấm miễn phí":e.message)+")"}}
-   if(lo!=null&&lo>.35){why.push(`còn sót dấu vẽ (${Math.round(lo*100)}% nét vẽ vẫn hiện)`);J=J||{items:[]};J.marks_left=true}
-   const rd=await regionDiff(u,G);if(rd){const thr=Math.max(6,.35*(rd.glob||0));const still=G.filter((e,i)=>rd[i]<thr).map(e=>e.n);if(still.length){why.push("vùng ghi chú "+still.join(", ")+" gần như không đổi");J=J||{items:[]};still.forEach(n=>{const it=(J.items||[]).find(x=>+x.n==n);if(it){it.done=false;it.why="Ảnh không đổi ở vùng này"}else(J.items=J.items||[]).push({n,done:false,why:"Ảnh không đổi ở vùng này"})})}}
-   if(J){if(J.marks_left&&!why.some(w=>/dấu vẽ/.test(w)))why.push("AI chấm: còn sót dấu vẽ/chữ ghi chú"+(J.marks_why?" ("+J.marks_why+")":""));const bad=(J.items||[]).filter(x=>x.done===false&&!/không đổi ở vùng này/.test(x.why||""));const hard=[],soft=[];
+   const fb=a>1&&lastIss.length?"\nPREVIOUS ATTEMPT WAS REJECTED BY QA – FIX ALL OF THESE: "+lastIss.join("; ")+".":"";
+   window.PI_EDIT_RAW=1;if(!multi){window.PI_LOCKED_ONLY=1;window.PI_RAW_PROMPT=1}
+   let f0=null;if(useOAI){f0=FORCE_IMG;FORCE_IMG=GPT_IMG_M();window.PI_OAI_OPTS={mask:oMask,quality:"high"}}
+   let u;try{window.LAST_FREE_M="";u=await callImage(prompt+fb,clean,ratio,"2K",multi&&!st.pre?[ann.url]:[])}
+   catch(e){if(a>1&&rejected.length&&!e.nosrc){console.warn("[PiAnnot] lần",a,"lỗi",e.message);log.push({a,ok:false,why:["không tạo lại được: "+e.message]});break}throw e}
+   finally{window.PI_EDIT_RAW=0;window.PI_LOCKED_ONLY=0;window.PI_RAW_PROMPT=0;if(useOAI){FORCE_IMG=f0;window.PI_OAI_OPTS=null}}
+   /* chặn ảnh vẽ lại từ đầu (nguồn không giữ ảnh gốc) */
+   if(/pollinations/i.test(String(window.LAST_FREE_M||""))){const e=new Error(window.PIQ_NOSRC_MSG||"Nguồn không giữ ảnh gốc – không trả ảnh.");e.nosrc=1;throw e}
+   const raw=u;let note="",F=null;
+   say("Hoàn thiện ảnh: ghép mask viền mềm, khớp màu, độ phân giải gốc…");
+   try{if(st.lock){F=await finish(u)}else{const r=await PiQ.upTo(u,st.src);F={url:r.url,framed:false,w:r.w,h:r.h,up:r.up,note:`ảnh ${r.from.join("×")}→${r.w}×${r.h}px`}}u=F.url;note=F.note}catch(e){note="chưa hoàn thiện được: "+e.message}
+   const lo=st.pre?await redLeft(u,st.src,[{x:0,y:0,w:1,h:1}]):await leftover(u,ann.overlay);
+   const sr=window.PiQ?await PiQ.sharpRatio(st.src,raw,G.map(e=>e.boxes[0])):[];
+   let J=null,why=[],iss=[];if(st.check){say("Tự kiểm từng ghi chú + độ hoàn thiện…");try{J=await selfCheck(u,G)}catch(e){console.warn(e);note+=(note?" · ":"")+"chưa tự kiểm được bằng AI ("+(e.nocheck?"hết nguồn chấm miễn phí":e.message)+")"}}
+   if(lo!=null&&lo>.35){why.push(`còn sót dấu vẽ (${Math.round(lo*100)}% nét vẽ vẫn hiện)`);iss.push("annotation marks are still visible – erase every arrow, outline, number circle and label completely");J=J||{items:[]};J.marks_left=true}
+   const rd=await regionDiff(u,G);if(rd){const thr=Math.max(6,.35*(rd.glob||0));const still=G.filter((e,i)=>!e.keep&&rd[i]<thr).map(e=>e.n);if(still.length){why.push("vùng ghi chú "+still.join(", ")+" gần như không đổi");still.forEach(n=>{const e=G.find(g=>g.n==n);iss.push(`change #${n} was NOT applied at all (${e.where.map(w=>w.en).join(", ")}): ${e.cmd.replace(/ \(≈[^)]*\)/,"")}`)});J=J||{items:[]};still.forEach(n=>{const it=(J.items||[]).find(x=>+x.n==n);if(it){it.done=false;it.why="Ảnh không đổi ở vùng này"}else(J.items=J.items||[]).push({n,done:false,why:"Ảnh không đổi ở vùng này"})})}}
+   if(J){if(J.marks_left&&!why.some(w=>/dấu vẽ/.test(w))){why.push("AI chấm: còn sót dấu vẽ/chữ ghi chú"+(J.marks_why?" ("+J.marks_why+")":""));iss.push("annotation marks/labels still visible"+(J.marks_why?" ("+J.marks_why+")":""))}const bad=(J.items||[]).filter(x=>x.done===false&&!/không đổi ở vùng này/.test(x.why||""));const hard=[],soft=[];
      /* nguồn chấm miễn phí (8B) hay chấm sai: nếu vùng đó đã đổi rõ (≥12) thì chỉ cảnh báo; gói trả phí/key riêng: chấm nghiêm */
      bad.forEach(x=>{const i=G.findIndex(e=>e.n==+x.n),d=rd&&i>=0?rd[i]:null;(strict||d==null||d<12?hard:soft).push(x.n)});
-     if(hard.length)why.push("chưa đạt ghi chú "+hard.join(", "));if(soft.length)note+=(note?" · ":"")+"AI chấm nghi ngờ ghi chú "+soft.join(", ")+" dù vùng đó đã đổi rõ – anh/chị xem lại bằng mắt";if(J.other_changes=="major")why.push("đổi quá nhiều vùng không đánh dấu")}
-   log.push({a,ok:!why.length,why,note,lo,rd:rd&&{each:rd.map(v=>+v.toFixed(1)),glob:+(rd.glob||0).toFixed(1)},check:J,model:window.LAST_FREE_M||(typeof LAST_IMG_M!="undefined"?LAST_IMG_M:"")});lastJ=J;
-   if(!why.length){best={u,J,note};break}
+     if(hard.length){why.push("chưa đạt ghi chú "+hard.join(", "));hard.forEach(n=>{const e=G.find(g=>g.n==n),x=bad.find(b=>+b.n==n);if(e)iss.push(`change #${n} not done correctly${x&&x.why?" (QA: "+x.why+")":""}: ${e.cmd.replace(/ \(≈[^)]*\)/,"")}`)})}
+     if(soft.length)note+=(note?" · ":"")+"AI chấm nghi ngờ ghi chú "+soft.join(", ")+" dù vùng đó đã đổi rõ – anh/chị xem lại bằng mắt";if(J.other_changes=="major"){why.push("đổi quá nhiều vùng không đánh dấu");iss.push("unmarked areas changed – keep everything outside the marked spots identical to IMAGE 1")}
+     /* độ hoàn thiện */
+     const q=J.quality;if(q&&typeof q=="object"){const FL=[["marks","còn dấu vẽ/số tròn đỏ/chữ ghi chú","leftover annotation marks, red number circles or label text"],["patch","lộ vết vá/mảng mờ","visible patch, seam, halo or blurry smeared blotch at the edited spots – rebuild them with crisp real texture"],["distorted","vật thể méo/gãy (xe, người, hàng rào)","distorted or broken objects (vehicles, people, fences/railings) – make them straight, complete and realistic"],["garbage_text","chữ rác","garbage/fake text or signage – remove it"],["perspective","lệch phối cảnh/ánh sáng","edited elements do not match the camera perspective, scale, lighting or shadows"],["worse","chất lượng kém hơn ảnh gốc","overall result is less sharp/detailed than the original – keep full original sharpness"]];
+      const on=FL.filter(([k])=>q[k]===true);const sc=+q.score||0;const minS=strict?7:5;
+      const hardQ=strict?on:on.filter(([k])=>k=="marks");if(hardQ.length||(sc&&sc<minS)){why.push("chưa hoàn thiện: "+(hardQ.map(f=>f[1]).join(", ")||"điểm "+sc+"/10")+(q.issues?" – "+q.issues:""));hardQ.forEach(f=>iss.push(f[2]));if(sc&&sc<minS)iss.push(`finish quality only ${sc}/10${q.issues?" ("+q.issues+")":""} – deliver a flawless photoreal result`)}
+      else if(on.length)note+=(note?" · ":"")+"AI chấm lưu ý: "+on.map(f=>f[1]).join(", ")+" – anh/chị xem lại bằng mắt"}}
+   log.push({a,ok:!why.length,why,note,lo,sharp:sr.map(v=>v==null?null:+v.toFixed(2)),finish:F&&{framed:F.framed,w:F.w,h:F.h,up:F.up,col:F.col,grain:F.grain,feather:F.feather},oai:window.PI_OAI_LAST||null,rd:rd&&{each:rd.map(v=>+v.toFixed(1)),glob:+(rd.glob||0).toFixed(1)},check:J,checker:typeof LAST_OAI!="undefined"&&LAST_OAI?LAST_OAI:(window.LAST_FREE_CHECK||""),model:window.LAST_FREE_M||(typeof LAST_IMG_M!="undefined"?LAST_IMG_M:""),feedback:fb});lastJ=J;lastIss=iss;
+   if(!why.length){best={u,J,note,dim:F&&F.w?F.w+"×"+F.h+"px":""};break}
    rejected.push({u,why,J});try{if(IMG_LOG)IMG_LOG.length=mark}catch(_){}/* ảnh bị loại: không tính xu */}
   window.PI_ANNOT_LAST.log=log;
   if(!best){const r=rejected[rejected.length-1];wres=null;wAll=[];wFail("Ảnh bị loại sau tự kiểm: "+r.why.join("; ")+". Không trừ xu – bấm tạo lại hoặc ghi chú rõ hơn.");
@@ -285,7 +365,7 @@ async function run(){const t=W[wTool];wmsg("");try{wFailClr()}catch(_){}
   wres={type:"img",data:best.u};wAll=[best.u];wshow(wsrc,best.u);
   $("wtxt").style.display="block";$("wtxt").innerHTML=cardH(G,best.J,best.note?`<div style="color:var(--m);margin-top:4px">${esc(best.note)}</div>`:"");
   const c=typeof runCost=="function"?runCost(t):0;if(c&&typeof spend=="function"){const lg=IMG_LOG||[];spend(c,{tool:wTool,tab:"Ghi chú",q:"",cnt:lg.length||1,unit:typeof tUnit=="function"?tUnit(t,lg[0]):c,m:lg[0]||""})}
-  wmsg((free?"Gói Miễn phí · 0 xu · ":"")+"Đã sửa theo "+G.length+" ghi chú"+(window.LAST_FREE_M&&free?" · nguồn: "+window.LAST_FREE_M:"")+(best.J?" · đạt tự kiểm":""),1);
+  wmsg((free?"Gói Miễn phí · 0 xu · ":"")+"Đã sửa theo "+G.length+" ghi chú"+(window.LAST_FREE_M&&free?" · nguồn: "+window.LAST_FREE_M:"")+(best.J?" · đạt tự kiểm ghi chú + độ hoàn thiện":"")+(best.dim?" · "+best.dim+" JPEG 95%":""),1);
   try{await histSave(wres)}catch(_){}}
  catch(e){console.warn(e);const fm=typeof friendlyErr=="function"?friendlyErr(e):e.message;wmsg("⚠ "+fm+" · Không trừ xu.");wres=null;wAll=[];try{wFail(fm)}catch(_){}}
  finally{try{IMG_LOG=null}catch(_){}st.busy=0;clearInterval(tm);$("wspin").classList.remove("on");$("wgo").disabled=false;const cur=$("pa-cur");if(cur)cur.hidden=!(wres&&wres.type=="img");goL()}}
@@ -296,5 +376,5 @@ function install(){if(typeof toolUI!="function"||typeof wrun!="function")return 
  const _g=goLbl;goLbl=function(){const r=_g.apply(this,arguments);try{tagGo()}catch(_){}return r};
  try{if(typeof wTool!="undefined"&&isOn(wTool)){mount(wTool)}}catch(_){}}
 install();
-return {_sheet:sheet,_check:selfCheck,_lock:lockOutside,_rd:regionDiff,st,mount,instructions,buildPrompt,structured,where,rule,maskURL,readMarks,showBox,same,active,_run:run};
+return {_sheet:sheet,_check:selfCheck,_lock:lockOutside,_finish:finish,_oaiMask:oaiMask,_rd:regionDiff,st,mount,instructions,buildPrompt,structured,where,rule,maskURL,readMarks,showBox,same,active,_run:run};
 })();
